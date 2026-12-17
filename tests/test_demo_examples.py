@@ -84,6 +84,8 @@ class TestDemoB:
         out = proc.stdout
         assert "failing signal" in out
         assert "port" in out  # the fabricated port-conflict evidence surfaced
+        # the transcript shows the command's real exit code: 1, failing signals
+        assert "(exit 1 as expected: failing signals found)" in out
 
 
 class TestLauncherResolution:

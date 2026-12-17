@@ -12,8 +12,8 @@ cops() { $COPS "$@"; }
 run() { printf '$ compoundops %s\n' "$*"; cops "$@"; }
 expect_fail() {
   printf '$ compoundops %s\n' "$*"
-  if cops "$@"; then echo "UNEXPECTED: expected failing signals"; return 1; fi
-  echo "(exit $? as expected: failing signals found)"
+  if cops "$@"; then echo "UNEXPECTED: expected failing signals"; return 1
+  else echo "(exit $? as expected: failing signals found)"; fi
 }
 
 step "0. healthy deployment"
