@@ -93,6 +93,27 @@ class TestRecallCLI:
         proc = run_cli(["recall", "--task", "test"], local_project)
         assert "EXP-0001" in proc.stdout
 
+    def test_recall_rejects_negative_top(self, local_project, failed_test_run):
+        run_cli(["learn", "--json"], local_project)
+        run_cli(["experience", "verify", "EXP-0001", "--json"], local_project)
+        proc = run_cli(["recall", "--task", "test", "--top", "-1", "--json"], local_project)
+        assert proc.returncode == 3
+        payload = json.loads(proc.stdout)
+        assert payload["ok"] is False
+        assert "--top" in payload["error"]
+
+    def test_recall_negative_top_plain_output(self, local_project):
+        proc = run_cli(["recall", "--top", "-1"], local_project)
+        assert proc.returncode == 3
+        assert "--top" in proc.stderr
+
+    def test_recall_zero_top_returns_no_results(self, local_project, failed_test_run):
+        run_cli(["learn", "--json"], local_project)
+        run_cli(["experience", "verify", "EXP-0001", "--json"], local_project)
+        proc = run_cli(["recall", "--task", "test", "--top", "0", "--json"], local_project)
+        assert proc.returncode == 0
+        assert json.loads(proc.stdout)["data"]["results"] == []
+
 
 class TestDeployInjectionCLI:
     def _seed_blocking_experience(self, local_project: Path) -> None:
