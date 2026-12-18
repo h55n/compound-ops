@@ -411,6 +411,10 @@ def do_recall(args: argparse.Namespace, project_dir: Path) -> int:
     from compoundops.experience.recall import RecallQuery, recall
     from compoundops.experience.store import ExperienceStore
 
+    top = getattr(args, "top", 5)
+    if top < 0:
+        return emit_error(args, "--top must be >= 0", EXIT_CONFIG)
+
     store = ExperienceStore.load(project_dir)
     query = RecallQuery(
         task=getattr(args, "task", None),
@@ -420,7 +424,7 @@ def do_recall(args: argparse.Namespace, project_dir: Path) -> int:
         keywords=getattr(args, "keywords", ""),
     )
     hits = recall(store, query,
-                  top=getattr(args, "top", 5),
+                  top=top,
                   include_candidates=getattr(args, "include_candidates", False))
     if store.errors and getattr(args, "json", False) is False:
         for err in store.errors:
