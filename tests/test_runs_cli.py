@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src"
 
@@ -84,6 +86,39 @@ class TestRunsList:
     def test_help_exits_zero(self, tmp_path):
         for args in (["runs", "--help"], ["runs", "list", "--help"]):
             assert run_cli(args, tmp_path).returncode == 0
+
+
+class TestRunsWindow:
+    @pytest.mark.parametrize("sub", ["report", "audit"])
+    def test_negative_since(self, tmp_path, sub):
+        proc = run_cli(["runs", sub, "--since", "-1"], tmp_path)
+        assert proc.returncode == 3
+        assert "--since" in proc.stderr
+        assert not proc.stdout
+
+    @pytest.mark.parametrize("args", [
+        ["report"], ["audit"],
+        ["report", "--root", "."], ["audit", "--root", "."],
+        ["report", "--root", ".", "--recursive"],
+    ])
+    def test_negative_since_json(self, tmp_path, args):
+        write_run(tmp_path / "demo" / ".ops" / "runs", "run-1")
+        proc = run_cli(["runs", *args, "--since", "-1", "--json"], tmp_path)
+        assert proc.returncode == 3
+        assert not proc.stderr
+        out = json.loads(proc.stdout)
+        assert out["ok"] is False and out["command"] == "runs"
+        assert "--since" in out["error"]
+
+    @pytest.mark.parametrize("sub", ["report", "audit"])
+    @pytest.mark.parametrize("flags,days", [
+        (["--since", "0"], 0),
+        (["--all", "--since", "-1"], None),
+    ])
+    def test_zero_and_ignored_since(self, tmp_path, sub, flags, days):
+        proc = run_cli(["runs", sub, *flags, "--json"], tmp_path)
+        assert proc.returncode == 0, proc.stderr
+        assert json.loads(proc.stdout)["data"]["window"]["days"] == days
 
 
 class TestRunsReport:

@@ -756,6 +756,9 @@ def do_runs(args: argparse.Namespace, project_dir: Path) -> int:
     )
 
     sub = args.runs_command
+    if sub in ("report", "audit") and not args.all and args.since < 0:
+        return emit_error(args, "--since must be >= 0", EXIT_CONFIG)
+
     runs = load_runs(project_dir)
 
     if sub == "list":
