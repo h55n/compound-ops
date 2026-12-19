@@ -159,3 +159,32 @@ class TestExperienceGroupJsonFlag:
         proc = run_cli(["experience", "--json", "list"], local_project)
         data = json.loads(proc.stdout)
         assert data["ok"] is True and "experiences" in data["data"]
+
+
+class TestExperienceProjectDirPosition:
+    """--project-dir works on either side of the experience subcommand."""
+
+    def test_before_and_after_the_subcommand_agree(
+        self, local_project: Path, failed_test_run: Path, tmp_path: Path
+    ):
+        run_cli(["learn", "--json"], local_project)  # EXP-0001 lives in the project
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        before = run_cli(
+            ["experience", "--project-dir", str(local_project), "list", "--json"], elsewhere)
+        after = run_cli(
+            ["experience", "list", "--project-dir", str(local_project), "--json"], elsewhere)
+        assert before.returncode == 0, before.stdout + before.stderr
+        assert after.returncode == 0, after.stdout + after.stderr
+
+        def ids(proc):
+            return [entry["id"] for entry in json.loads(proc.stdout)["data"]["experiences"]]
+
+        assert ids(before) == ["EXP-0001"]
+        assert ids(after) == ids(before)
+
+    def test_default_is_still_the_current_directory(self, local_project: Path, failed_test_run: Path):
+        run_cli(["learn", "--json"], local_project)
+        proc = run_cli(["experience", "list", "--json"], local_project)
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        assert [e["id"] for e in json.loads(proc.stdout)["data"]["experiences"]] == ["EXP-0001"]
